@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>病棟 新規入院受け入れシミュレーター</title>
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --primary-hover: #0b5ed7;
+            --success-color: #198754;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --bg-body: #f8f9fa;
+            --bg-card: #ffffff;
+            --border-color: #dee2e6;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px 10px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            gap: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.6rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+        }
+
+        .settings-header {
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            user-select: none;
+            display: block;
+            width: 100%;
+            text-align: right;
+        }
+
+        .settings-header:hover {
+            color: var(--primary-color);
+        }
+
+        .settings-content {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .settings-content.active {
+            display: block;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .result-box {
+            text-align: center;
+            padding: 20px;
+            background-color: #e9ecef;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+            transition: var(--transition);
+        }
+
+        .result-box.success {
+            background-color: #d1e7dd;
+            color: #0f5132;
+            border: 1px solid #badbcc;
+        }
+
+        .result-box.danger {
+            background-color: #f8d7da;
+            color: #842029;
+            border: 1px solid #f5c2c7;
+        }
+
+        .result-value {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .result-label {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-top: 15px;
+            font-weight: 600;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #842029;
+            border: 1px solid #f5c2c7;
+        }
+
+        .btn {
+            display: inline-block;
+            font-weight: 400;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: middle;
+            user-select: none;
+            border: 1px solid transparent;
+            padding: 0.375rem 0.75rem;
+            font-size: 1rem;
+            line-height: 1.5;
+            border-radius: 0.25rem;
+            transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+            cursor: pointer;
+        }
+
+        .btn-reset {
+            background-color: var(--bg-body);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .btn-reset:hover {
+            background-color: #e2e6ea;
+            color: var(--text-main);
+        }
+
+        .mt-3 {
+            margin-top: 1rem;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-muted {
+            color: var(--text-muted);
+        }
+
+        .input-error {
+            border-color: var(--danger-color) !important;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25) !important;
+        }
+
+        .logic-explanation {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            padding: 0 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>🏥 病棟 新規入院受け入れシミュレーター</h1>
+
+        <div class="card">
+            <div class="card-title">入力パネル</div>
+            <form id="simulator-form" onsubmit="event.preventDefault();">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="inputNormalNurses">「通常看護師」出勤予定人数(リーダー除く)</label>
+                        <input type="number" id="inputNormalNurses" min="0" step="1" required placeholder="例: 4">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputShortNurses">「時短看護師」出勤予定人数</label>
+                        <input type="number" id="inputShortNurses" min="0" step="1" required placeholder="例: 2">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputCurrentPatients">現在の在院患者数</label>
+                        <input type="number" id="inputCurrentPatients" min="0" step="1" required placeholder="例: 20">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputSeverePatients">うち「重症・手のかかる患者」の数</label>
+                        <input type="number" id="inputSeverePatients" min="0" step="1" required placeholder="例: 5">
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-title" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                <span class="settings-header" id="toggle-settings">⚙️ 細かな設定（負担ポイント・定数等）を編集 ▼</span>
+            </div>
+            <div class="settings-content" id="settings-panel">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>通常患者の負担pt</label>
+                        <input type="number" id="settingPtNormal" min="0" step="0.1" value="1.0">
+                    </div>
+                    <div class="form-group">
+                        <label>重症患者の負担pt</label>
+                        <input type="number" id="settingPtSevere" min="0" step="0.1" value="1.5">
+                    </div>
+                    <div class="form-group">
+                        <label>新規入院の負担pt</label>
+                        <input type="number" id="settingPtNew" min="0" step="0.1" value="4.0">
+                    </div>
+                    <div class="form-group">
+                        <label>通常Ns 出勤確率</label>
+                        <input type="number" id="settingProbNormal" min="0" max="1" step="0.01" value="0.9">
+                    </div>
+                    <div class="form-group">
+                        <label>時短Ns 出勤確率</label>
+                        <input type="number" id="settingProbShort" min="0" max="1" step="0.01" value="0.8">
+                    </div>
+                    <div class="form-group">
+                        <label>最大持ち患pt / 人</label>
+                        <input type="number" id="settingMaxLoad" min="0" step="0.1" value="7.0">
+                    </div>
+                    <div class="form-group">
+                        <label>夕方の最大許容人数 / 人</label>
+                        <input type="number" id="settingEveningMax" min="0" step="1" value="9">
+                    </div>
+                    <div class="form-group">
+                        <label>病床上限（床）</label>
+                        <input type="number" id="settingMaxBeds" min="0" step="1" value="28">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-reset" id="btn-reset-settings">設定を初期値に戻す</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">シミュレーション結果</div>
+
+            <div id="result-container" class="result-box">
+                <div class="result-label">推奨される新規入院可能数</div>
+                <div class="result-value" id="result-admissions">- 人</div>
+                <div id="evening-leader-note" class="mt-2"
+                    style="color: #842029; font-weight: 600; font-size: 0.95rem; display: none;"></div>
+            </div>
+
+            <div id="redzone-alert" class="alert alert-danger">
+                <!-- Alert Content Inject Here -->
+            </div>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-label">日中の実質的な見込み出勤人数</div>
+                    <div class="info-value" id="info-day-nurses">- 人</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">夕方の見込み出勤人数</div>
+                    <div class="info-value" id="info-evening-nurses">- 人</div>
+                </div>
+            </div>
+
+            <div class="mt-3 text-center text-muted" style="font-size: 0.85rem;" id="debug-info">
+                ※ 上に数値を入力すると自動計算されます
+            </div>
+        </div>
+
+        <div class="logic-explanation">
+            <strong>【計算ロジックの解説】</strong><br>
+            1. <strong>期待戦力の算出</strong>: 出勤予定人数に「出勤確率」を掛け合わせ、急な欠勤リスクを考慮した実質戦力を算出します。<br>
+            2. <strong>現状の総負担pt</strong>: 通常・重症それぞれの患者数に「負担pt」を掛けて、現在の病棟全体の負担度を計算します。<br>
+            3. <strong>受け入れ枠の算出</strong>: 病棟全体の最大許容pt（日中戦力 × 1人最大持ち患pt）から現状負担ptを引き、残りの「余裕pt」を「新規入院の負担pt」で割ります。<br>
+            4. <strong>夕方・上限の制限</strong>: 夕方（時短Ns退勤後）に安全に見れる患者数上限（リーダー1名のヘルプ分を含む）となっているか、および病床数を超えないか確認します。
+        </div>
+    </div>
+
+    <script>
+        // Constants & Default Settings
+        const DEFAULT_SETTINGS = {
+            ptNormal: 1.0,
+            ptSevere: 1.5,
+            ptNew: 4.0,
+            probNormal: 0.9,
+            probShort: 0.8,
+            maxLoad: 7.0,
+            eveningMax: 9,
+            maxBeds: 28
+        };
+
+        // DOM Elements - Settings
+        const sPtNormal = document.getElementById('settingPtNormal');
+        const sPtSevere = document.getElementById('settingPtSevere');
+        const sPtNew = document.getElementById('settingPtNew');
+        const sProbNormal = document.getElementById('settingProbNormal');
+        const sProbShort = document.getElementById('settingProbShort');
+        const sMaxLoad = document.getElementById('settingMaxLoad');
+        const sEveningMax = document.getElementById('settingEveningMax');
+        const sMaxBeds = document.getElementById('settingMaxBeds');
+
+        // DOM Elements - Inputs
+        const iNormalNurses = document.getElementById('inputNormalNurses');
+        const iShortNurses = document.getElementById('inputShortNurses');
+        const iCurrentPatients = document.getElementById('inputCurrentPatients');
+        const iSeverePatients = document.getElementById('inputSeverePatients');
+
+        // DOM Elements - Outputs
+        const outAdmissions = document.getElementById('result-admissions');
+        const outDayNurses = document.getElementById('info-day-nurses');
+        const outEveningNurses = document.getElementById('info-evening-nurses');
+        const resultBox = document.getElementById('result-container');
+        const eveningLeaderNote = document.getElementById('evening-leader-note');
+        const redzoneAlert = document.getElementById('redzone-alert');
+        const debugInfo = document.getElementById('debug-info');
+
+        // Load Settings from LocalStorage
+        function loadSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('npim_settings'));
+                if (saved) {
+                    sPtNormal.value = saved.ptNormal ?? DEFAULT_SETTINGS.ptNormal;
+                    sPtSevere.value = saved.ptSevere ?? DEFAULT_SETTINGS.ptSevere;
+                    sPtNew.value = saved.ptNew ?? DEFAULT_SETTINGS.ptNew;
+                    sProbNormal.value = saved.probNormal ?? DEFAULT_SETTINGS.probNormal;
+                    sProbShort.value = saved.probShort ?? DEFAULT_SETTINGS.probShort;
+                    sMaxLoad.value = saved.maxLoad ?? DEFAULT_SETTINGS.maxLoad;
+                    sEveningMax.value = saved.eveningMax ?? DEFAULT_SETTINGS.eveningMax;
+                    sMaxBeds.value = saved.maxBeds ?? DEFAULT_SETTINGS.maxBeds;
+                }
+            } catch (e) {
+                console.error('Failed to load settings', e);
+            }
+        }
+
+        // Save Settings to LocalStorage
+        function saveSettings() {
+            const settings = {
+                ptNormal: parseFloat(sPtNormal.value),
+                ptSevere: parseFloat(sPtSevere.value),
+                ptNew: parseFloat(sPtNew.value),
+                probNormal: parseFloat(sProbNormal.value),
+                probShort: parseFloat(sProbShort.value),
+                maxLoad: parseFloat(sMaxLoad.value),
+                eveningMax: parseInt(sEveningMax.value, 10),
+                maxBeds: parseInt(sMaxBeds.value, 10)
+            };
+            localStorage.setItem('npim_settings', JSON.stringify(settings));
+            calculate();
+        }
+
+        // Event Listeners for Settings Toggle
+        document.getElementById('toggle-settings').addEventListener('click', function () {
+            const panel = document.getElementById('settings-panel');
+            panel.classList.toggle('active');
+            this.innerHTML = panel.classList.contains('active') ? '⚙️ 細かな設定（負担ポイント・定数等）を閉じる ▲' : '⚙️ 細かな設定（負担ポイント・定数等）を編集 ▼';
+        });
+
+        // Event Listeners for Reset Settings
+        document.getElementById('btn-reset-settings').addEventListener('click', function () {
+            sPtNormal.value = DEFAULT_SETTINGS.ptNormal;
+            sPtSevere.value = DEFAULT_SETTINGS.ptSevere;
+            sPtNew.value = DEFAULT_SETTINGS.ptNew;
+            sProbNormal.value = DEFAULT_SETTINGS.probNormal;
+            sProbShort.value = DEFAULT_SETTINGS.probShort;
+            sMaxLoad.value = DEFAULT_SETTINGS.maxLoad;
+            sEveningMax.value = DEFAULT_SETTINGS.eveningMax;
+            sMaxBeds.value = DEFAULT_SETTINGS.maxBeds;
+            saveSettings();
+        });
+
+        // Attach Input Event Listeners to auto-calculate
+        const inputs = [iNormalNurses, iShortNurses, iCurrentPatients, iSeverePatients,
+            sPtNormal, sPtSevere, sPtNew, sProbNormal, sProbShort, sMaxLoad, sEveningMax, sMaxBeds];
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                if (input.id.startsWith('setting')) {
+                    saveSettings();
+                } else {
+                    calculate();
+                }
+            });
+        });
+
+        // Validation
+        function validateInputs() {
+            let valid = true;
+
+            const currPat = parseInt(iCurrentPatients.value, 10);
+            const sevPat = parseInt(iSeverePatients.value, 10);
+
+            if (!isNaN(currPat) && !isNaN(sevPat)) {
+                if (sevPat > currPat) {
+                    iSeverePatients.classList.add('input-error');
+                    valid = false;
+                } else {
+                    iSeverePatients.classList.remove('input-error');
+                }
+            }
+
+            return valid;
+        }
+
+        // Main Calculation Logic
+        function calculate() {
+            if (!validateInputs()) {
+                resetOutput();
+                return;
+            }
+
+            const inputNormalNs = parseInt(iNormalNurses.value, 10);
+            const inputShortNs = parseInt(iShortNurses.value, 10);
+            const inputCurrentPat = parseInt(iCurrentPatients.value, 10);
+            const inputSeverePat = parseInt(iSeverePatients.value, 10);
+
+            if (isNaN(inputNormalNs) || isNaN(inputShortNs) || isNaN(inputCurrentPat) || isNaN(inputSeverePat)) {
+                resetOutput();
+                return;
+            }
+
+            // Settings
+            const ptNormal = parseFloat(sPtNormal.value);
+            const ptSevere = parseFloat(sPtSevere.value);
+            const ptNew = parseFloat(sPtNew.value);
+            const probNormal = parseFloat(sProbNormal.value);
+            const probShort = parseFloat(sProbShort.value);
+            const maxLoad = parseFloat(sMaxLoad.value);
+            const eveningMax = parseInt(sEveningMax.value, 10);
+            const maxBeds = parseInt(sMaxBeds.value, 10);
+
+            // --- Step 1: 期待戦力の算出 ---
+            const dayNormalNsPower = inputNormalNs * probNormal;
+            const dayShortNsPower = inputShortNs * probShort;
+            const totalDayPower = dayNormalNsPower + dayShortNsPower;
+            const eveningPower = dayNormalNsPower; // 時短看護師は退勤
+
+            // UI表示用
+            outDayNurses.textContent = totalDayPower.toFixed(1) + ' 人';
+            outEveningNurses.textContent = eveningPower.toFixed(1) + ' 人';
+
+            if (totalDayPower <= 0) {
+                showResult(0, totalDayPower, 0);
+                redzoneAlert.style.display = 'block';
+                redzoneAlert.innerHTML = '⚠️ <strong>エラー:</strong> 出勤人数が0人のため計算できません。';
+                return;
+            }
+
+            // --- Step 2: 現在の病棟の総負担ポイントの算出 ---
+            const normalPat = inputCurrentPat - inputSeverePat;
+            const currentTotalPoints = (normalPat * ptNormal) + (inputSeverePat * ptSevere);
+
+            // --- Step 3: 受け入れ可能な新規入院数の算出（日中のキャパシティ） ---
+            const maxWardPoints = totalDayPower * maxLoad;
+            const marginPoints = maxWardPoints - currentTotalPoints;
+            let possibleAdmissions = Math.floor(marginPoints / ptNew);
+
+            if (possibleAdmissions < 0) possibleAdmissions = 0;
+
+            // --- Step 4: 夕方のキャパシティ制限のチェック & 病床上限チェック ---
+            const maxBedsAvailable = maxBeds - inputCurrentPat;
+            if (possibleAdmissions > maxBedsAvailable) {
+                possibleAdmissions = maxBedsAvailable > 0 ? maxBedsAvailable : 0;
+            }
+
+            let leaderEveningPatients = 0;
+            const standardEveningCap = Math.floor(eveningPower * eveningMax);
+            const maxEveningCapWithLeader = standardEveningCap + eveningMax; // リーダー1名分をヘルプ枠として追加
+
+            let safeEveningAdmissionsWithLeader = maxEveningCapWithLeader - inputCurrentPat;
+            if (safeEveningAdmissionsWithLeader < 0) safeEveningAdmissionsWithLeader = 0;
+
+            if (possibleAdmissions > safeEveningAdmissionsWithLeader) {
+                possibleAdmissions = safeEveningAdmissionsWithLeader;
+            }
+
+            const expectedEveningTotal = inputCurrentPat + possibleAdmissions;
+            if (expectedEveningTotal > standardEveningCap) {
+                leaderEveningPatients = expectedEveningTotal - standardEveningCap;
+            }
+
+            // Output result
+            showResult(possibleAdmissions, totalDayPower, marginPoints);
+
+            if (leaderEveningPatients > 0) {
+                eveningLeaderNote.style.display = 'block';
+                eveningLeaderNote.innerHTML = `※ 夕方帯は担当上限を超えるため、リーダーが <strong>${leaderEveningPatients}</strong> 人の患者を持つと予測されます。`;
+            } else {
+                eveningLeaderNote.style.display = 'none';
+            }
+
+            // --- Step 5: リーダー介入の「レッドゾーン」判定 ---
+            if (possibleAdmissions === 0) {
+                if (inputCurrentPat >= maxBeds) {
+                    redzoneAlert.style.display = 'block';
+                    redzoneAlert.innerHTML = '⚠️ <strong>キャパシティ上限:</strong> 病床上限（' + maxBeds + '床）に達しています。これ以上の受け入れは物理的に不可能です。';
+                } else if (maxEveningCapWithLeader <= inputCurrentPat) {
+                    redzoneAlert.style.display = 'block';
+                    redzoneAlert.innerHTML = '⚠️ <strong>夕方上限:</strong> 夕方の1人あたり持ち患数がリーダーを含めても上限（' + eveningMax + '人）を超過するため、これ以上の受け入れは危険です。';
+                } else {
+                    let deficitPoints = ptNew - marginPoints;
+                    let leaderPatients = Math.ceil(deficitPoints / ptNormal);
+
+                    redzoneAlert.style.display = 'block';
+                    redzoneAlert.innerHTML = `⚠️ <strong>セーフティライン超過:</strong> 受け入れられない状態です。<br>
+                ※リーダーが既存患者を <strong>${leaderPatients}</strong> 人（<strong>${deficitPoints.toFixed(1)}</strong> pt分）受け持てば、1人入院を受け入れられます。`;
+                }
+            } else {
+                redzoneAlert.style.display = 'none';
+            }
+
+            // デバッグ情報
+            debugInfo.innerHTML = `現状総pt: ${currentTotalPoints.toFixed(1)} / 最大許容pt: ${maxWardPoints.toFixed(1)} (余裕: ${marginPoints.toFixed(1)}pt)<br>
+        日中仮算出枠: ${Math.floor(marginPoints / ptNew)}人, 空きベッド: ${maxBedsAvailable}床, 夕方可能枠: ${eveningPower > 0 ? Math.floor((eveningPower * eveningMax) - inputCurrentPat) : 0}人`;
+        }
+
+        function showResult(admissions, power, margin) {
+            outAdmissions.textContent = admissions + ' 人';
+
+            resultBox.className = 'result-box';
+            if (admissions > 0) {
+                resultBox.classList.add('success');
+            } else if (power > 0) {
+                resultBox.classList.add('danger');
+            }
+        }
+
+        function resetOutput() {
+            outAdmissions.textContent = '- 人';
+            outDayNurses.textContent = '- 人';
+            outEveningNurses.textContent = '- 人';
+            resultBox.className = 'result-box';
+            redzoneAlert.style.display = 'none';
+            eveningLeaderNote.style.display = 'none';
+            debugInfo.innerHTML = '※ 上に数値を入力すると自動計算されます';
+        }
+
+        // Init
+        loadSettings();
+        calculate();
+    </script>
+
+</body>
+
+</html>
